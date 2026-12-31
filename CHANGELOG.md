@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- It needs diceglot 2.5.0 or later.
+- Fixed: the operations of a set act from left to right, as the documentation says. Before, `kh` and `kl` came first, so `(1d6, 1d8, 1d10)ph1kh1` dropped everything and gave 0.
+- Fixed: a die that was dropped does not explode, and is not rolled again. Before, `4d6kh1e1` added a die for each 1 that `kh1` had dropped. A formula with `e`, `ro` or `rr` after `k` or `p` can take fewer random numbers now, and so give another result with the same seed.
+- Fixed: `4d8 = 20` is refused. Before, `= 20` was a comment, and the total was the one of the dice. The comparison is `==`, and a comment that starts so needs a `\` before it (DA11).
+
 ## 2.2.0
 
 2026-12-31

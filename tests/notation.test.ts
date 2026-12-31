@@ -124,6 +124,16 @@ test('explosions, and one more die', () => {
   ]);
 });
 
+test('a die that was dropped does not explode, and is not rolled again', () => {
+  // Every die given has to be used, so a draw for a dropped die fails here.
+  assert.equal(total('4d6kh1e1', [[6, 1, 2, 3, 4]]), 4);
+  assert.equal(total('4d6kl1e1', [[6, 1, 2, 3, 4, 5]]), 6);
+  assert.equal(total('4d6p1e1', [[6, 1, 2, 3, 4]]), 9);
+  assert.equal(total('4d6kh1ro1', [[6, 1, 2, 3, 4]]), 4);
+  assert.equal(total('4d6kh3rr<4', [[6, 1, 2, 3, 5, 3, 6, 4]]), 15);
+  assert.equal(total('4d6e1kh1', [[6, 1, 2, 3, 4, 5]]), 5);
+});
+
 test('operations after the ones that a function does', () => {
   all([
     ['2d6ra6kh1', [[6, 6, 2], [6, 5]], 6],
@@ -167,6 +177,17 @@ test('sets compare the total of each expression', () => {
     ['((1, 2), 3)kl1', [], 3],
     ['(-3, 2)pl1', [], 2],
   ]);
+});
+
+test('the operations of a set act from left to right, as the ones of dice do', () => {
+  const dice: [number, ...number[]][] = [[6, 1, 2, 6]];
+  assert.equal(total('(1d6, 1d6, 1d6)ph1kh1', dice), 2);
+  assert.equal(total('3d6ph1kh1', dice), 2);
+  assert.equal(total('(1d6, 1d6, 1d6)p6kh1', dice), 2);
+  assert.equal(total('(1d6, 1d6, 1d6)k<6ph1', dice), 1);
+  assert.equal(total('(1d6, 1d6, 1d6)kh2pl1', dice), 6);
+  assert.equal(total('(1d6, 1d6, 1d6)kh1ph1', dice), 0);
+  assert.equal(engine.rollTotal('(1d6, 1d8, 1d10)ph1kh1', { average: true }), 4.5);
 });
 
 test('a set of one is one piece, and parentheses alone are not a set', () => {
@@ -312,6 +333,9 @@ test('a wrong formula says what is wrong', () => {
 test('a part that a space took away is not a comment (Safeguard SA2)', () => {
   for (const formula of ['4d8 kh3', '1d20 ro1', '1d20 2d6', '1d20 d6', '1d20 + 2 mi10', '1d20 e>5 now']) assert.equal(code(formula), 'textLooksLikeDice', formula);
   for (const formula of ['1d20 keep going', '1d20 dagger', '1d20 3 goblins', '1d20 \\kh3', '1d20 élan']) assert.equal(code(formula), null, formula);
+  // A comparison with one `=` would be a comment, and the total would be the one of the dice.
+  for (const formula of ['4d6 = 14', '4d6 =14', '4d6 = 2d6', '4d6 = d%', '4d6 = (3 + 4)', '4d6 = -1', '4d6 = .5', '4d6 => 14', '4d6=14']) assert.equal(code(formula), 'unexpected', formula);
+  for (const formula of ['4d6 \\= 14', '4d6 = damage', '4d6 =)', '4d6 == 14']) assert.equal(code(formula), null, formula);
 });
 
 test('what has no clear meaning is refused (Safeguard SA3)', () => {
