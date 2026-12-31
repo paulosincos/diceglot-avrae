@@ -1,0 +1,15 @@
+# Decisions
+
+The choices of design of this package. An id is never reused, and a decision changes only by a new one that names it.
+
+| Id | Decision |
+| --- | --- |
+| DA1 | The notation is a package of its own and uses only the public contract of diceglot ([writing a notation](https://github.com/paulosincos/diceglot/blob/main/docs/guides/writing-a-notation.md)). `diceglot` is a peer dependency. |
+| DA2 | The only sources are the public documentation and, later, rolls made in Avrae. The code and the grammar of Avrae and of d20 are not read or copied for this package, and neither are the texts and the examples of their documentation: the words and the formulas here are our own. |
+| DA3 | The package is `diceglot-avrae`, and the name only says which notation it reads. There is no logo, and nothing here looks official. |
+| DA4 | The notation is the one of the dice. What the bot adds around it, such as `adv`, the values of a character and its commands, is for the program. |
+| DA5 | What has no meaning in the documentation, or cannot be rolled as it says, is refused with an error, and never rolled in another way (SA3). |
+| DA6 | The operators that the engine does not have are functions of the notation: the comparisons, `//`, `ra`, and `e` with `h` or `l`. A formula cannot call them by a name. |
+| DA7 | The total is rounded in the whole formula, and only when it can have a fraction: the other formulas keep their parts in `edit`. An average keeps its fraction. |
+| DA8 | The first version changes nothing in diceglot. What needs a change there is in the roadmap of the README. |
+| DA9 | The package follows [semantic versioning](../README.md#versions) from 2.0.0 on, at its own pace. It starts at 2.0.0, as the other notations did, and after that the numbers are not kept equal. A point in doubt that turns out to be wrong is a fix, and so a patch. |
