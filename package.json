@@ -1,6 +1,6 @@
 {
   "name": "diceglot-avrae",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Reads the dice notation of Avrae, the Discord bot, for the diceglot engine. Not affiliated with Avrae or its owners.",
   "keywords": [
     "avrae",
