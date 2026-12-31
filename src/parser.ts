@@ -70,6 +70,8 @@ class Parser {
     // Safeguard SA2 (docs/safeguards.md): a part of a roll that a space took away is not a comment.
     const lost = /^(?:\d*d(?:\d+|%)|(?:rr|ro|ra|mi|ma|k|p|e)[hl<>]?\d+)\S*/.exec(r.rest());
     if (lost) throw new DiceError(message('textLooksLikeDice', { text: lost[0], pos: r.position + 1 }));
+    // `4d6 = 14` was meant to be a comparison, which is `==` here. The error is the one of `4d6=14`.
+    if (/^=[<>]?[-+(\s]*(?:d?\d|d%|\.\d)/.test(r.rest())) throw r.unexpected();
   }
 
   // Calculations. Each one leaves the cursor just after its last character.
@@ -326,9 +328,9 @@ class Parser {
       case 'ro':
       case 'rr':
         this.checkOperation(operation);
-        return [selectors.some(isExtreme) ? rerollExtremes(selectors) : { type: 'reroll', times: op === 'ro' ? 1 : ENDLESS, targets: this.targets(selectors) }];
+        return [selectors.some(isExtreme) ? rerollExtremes(selectors) : { type: 'reroll', among: 'kept', times: op === 'ro' ? 1 : ENDLESS, targets: this.targets(selectors) }];
       default:
-        return [{ type: 'explode', times: ENDLESS, targets: this.targets(selectors) }];
+        return [{ type: 'explode', among: 'kept', times: ENDLESS, targets: this.targets(selectors) }];
     }
   }
 
