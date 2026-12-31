@@ -1,4 +1,4 @@
-import { DiceError, MAX_NUMBER, TextReader, isDigit, isNameStart, message, textMessage } from 'diceglot';
+import { DiceError, MAX_NUMBER, TextReader, isDigit, isNameStart, message } from 'diceglot';
 import type { Comparison, DiceInput, FormulaNode, Notation, ReadContext, Reading, Span, StepInput, Target } from 'diceglot';
 import { FUNCTIONS } from './functions.ts';
 import type { FunctionName } from './functions.ts';
@@ -219,7 +219,7 @@ class Parser {
       return this.call('operations', [...node.args.map(({ expr }) => expr), this.written(stepsStart)], { start, end: r.position });
     }
     // Safeguard SA3 (docs/safeguards.md): the documentation gives the operations only to dice and to sets.
-    throw new DiceError(textMessage(`"${this.word() || r.slice(stepsStart, r.position)}" at position ${stepsStart + 1} is after a calculation. It works on dice and on sets: for a set of one, write a comma before the ")".`));
+    throw new DiceError(message('afterCalculation', { name: this.word() || r.slice(stepsStart, r.position), pos: stepsStart + 1 }));
   }
 
   /** A set. Another group sees it as one piece, so a set of one expression is a group in a group. */
@@ -342,8 +342,8 @@ class Parser {
     const wrong = selectors.find((selector) => (bound ? selector.kind !== '=' : isExtreme(selector)));
     if (!wrong) return;
     const at = wrong.start - op.length;
-    const what = `"${this.r.slice(at, wrong.end)}" at position ${at + 1}`;
-    throw new DiceError(textMessage(bound ? `${what}: "${op}" takes only a number, such as ${op}2.` : `${what} would never end: there is always a ${wrong.kind === 'h' ? 'highest' : 'lowest'} die. Use "ro" to roll it again once.`));
+    const what = { text: this.r.slice(at, wrong.end), pos: at + 1 };
+    throw new DiceError(bound ? message('onlyNumber', { ...what, name: op }) : message('neverEnds', { ...what, once: 'ro' }));
   }
 
   private targets(selectors: readonly Selector[]): Target[] {
