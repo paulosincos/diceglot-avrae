@@ -264,7 +264,7 @@ test('the program can add modifiers', () => {
   assert.equal(total('(3d6)kh2double', [[6, 1, 5, 2]], { modifiers }), 14);
   assert.equal(total('(3d6)double', [[6, 1, 5, 2]], { modifiers }), 16);
   assert.equal(code('(1d6, 2)double', { modifiers }), 'modifierGroup');
-  assert.equal(code('(1d6 + 2)double', { modifiers }), 'text');
+  assert.equal(code('(1d6 + 2)double', { modifiers }), 'afterCalculation');
   assert.equal(code('2d6double'), 'unknownModifier');
 
   const seen: unknown[] = [];
@@ -319,9 +319,12 @@ test('what has no clear meaning is refused (Safeguard SA3)', () => {
     const result = engine.tryRoll(formula);
     return result.ok ? '' : result.error.text;
   };
-  for (const formula of ['2d6mih1', '2d6ma<3', '2d6mi2mi>3', '2d6ra6mil1']) assert.match(text(formula), /takes only a number/, formula);
-  for (const formula of ['2d6rrh1', '2d6rr1rrl2', '2d6ra6rrl1']) assert.match(text(formula), /would never end/, formula);
-  for (const formula of ['(1d6 + 2)kh1', '(5)k5', '(1d6 // 2)p2', '(-1d6)mi2', '((1d6 + 2))pl1']) assert.match(text(formula), /is after a calculation/, formula);
+  for (const formula of ['2d6mih1', '2d6ma<3', '2d6mi2mi>3', '2d6ra6mil1']) assert.equal(code(formula), 'onlyNumber', formula);
+  for (const formula of ['2d6rrh1', '2d6rr1rrl2', '2d6ra6rrl1']) assert.equal(code(formula), 'neverEnds', formula);
+  for (const formula of ['(1d6 + 2)kh1', '(5)k5', '(1d6 // 2)p2', '(-1d6)mi2', '((1d6 + 2))pl1']) assert.equal(code(formula), 'afterCalculation', formula);
+  assert.equal(text('2d6mih1'), '"mih1" at position 4: "mi" takes only a number, such as mi2.');
+  assert.equal(text('2d6rrh1'), '"rrh1" at position 4 would never end: there is always a highest and a lowest die. Use "ro" to roll it again once.');
+  assert.equal(text('(1d6 + 2)kh1'), '"kh1" at position 10 is after a calculation. It works on dice and on sets: for a set of one, write a comma before the ")".');
 });
 
 test('what never ends stops at the limits of the roll (Safeguard SA1)', () => {
