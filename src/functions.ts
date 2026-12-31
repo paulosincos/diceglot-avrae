@@ -3,17 +3,9 @@
  * operators of the notation.
  */
 import { message } from 'diceglot';
-import type { FunctionArg, FunctionContext, RolledDie, RolledItem, RollFunction } from 'diceglot';
+import type { FunctionContext, RolledDie, RolledItem, RollFunction } from 'diceglot';
 import { isExtreme, readOperations, select } from './selectors.ts';
 import type { Operation, Selector } from './selectors.ts';
-
-/** The only result of an argument, as a number. */
-function single(arg: FunctionArg, ctx: FunctionContext): { value: number; item: RolledItem } {
-  const { items } = arg.roll();
-  if (items.length !== 1) ctx.fail(message('listHere'));
-  const [item] = items;
-  return { value: item.value.kind === 'number' ? item.value.value : ctx.fail(message('notNumber')), item };
-}
 
 const number = (value: number, dice: readonly RolledDie[]): RolledItem => ({ value: { kind: 'number', value }, dice });
 
@@ -21,7 +13,7 @@ const number = (value: number, dice: readonly RolledDie[]): RolledItem => ({ val
 const between = (calculate: (left: number, right: number, ctx: FunctionContext) => number): RollFunction => ({
   args: { min: 2, max: 2 },
   evaluate(args, ctx) {
-    const [left, right] = args.map((arg) => single(arg, ctx));
+    const [left, right] = args.map((arg) => arg.number());
     return { items: [number(calculate(left.value, right.value, ctx), [...left.item.dice, ...right.item.dice])] };
   },
 });
@@ -110,7 +102,7 @@ function matcher(selectors: readonly Selector[]): (group: readonly Piece[]) => P
 const operations: RollFunction = {
   args: { min: 2, max: null },
   evaluate([dice, ...written], ctx) {
-    const { item } = single(dice, ctx);
+    const { item } = dice.number();
     let kept: Piece[] = item.dice.filter((die) => die.kept).map((die) => ({ die, value: die.value }));
     for (const { text } of written) for (const operation of readOperations(text, 0)) kept = operate(operation, kept, ctx);
     return { items: [number(kept.reduce((sum, { value }) => sum + value, 0), kept.map(({ die }) => die))] };
@@ -121,7 +113,7 @@ const operations: RollFunction = {
 const whole: RollFunction = {
   args: { min: 1, max: 1 },
   evaluate([arg], ctx) {
-    const { value, item } = single(arg, ctx);
+    const { value, item } = arg.number();
     // `+ 0` turns -0 into 0.
     return { items: [{ ...item, value: { kind: 'number', value: ctx.average ? value : Math.trunc(value) + 0 } }] };
   },
