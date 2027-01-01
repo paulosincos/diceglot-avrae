@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2.4.0
+
+2027-01-01
+
 - Fixed: `4d6 KH3` and `1 d 20` are refused. Before, `KH3` and `d 20` were a comment, and the total was wrong without a word. A comment that starts so needs a `\` before it (SA2, DA12).
 - Fixed: a modifier of the program cannot be called `kh`, `pl` or `eh`, because it would never run (DA13). One that is after `ra`, or after `e` with `h` or `l`, has an error that names it.
 - Fixed: an operation with many selectors, such as `kh3kl2k5`, goes over the dice once for each kind of selector, and not once for each selector (SA4). Every formula gives the same result, and a long one does not keep the program busy.
