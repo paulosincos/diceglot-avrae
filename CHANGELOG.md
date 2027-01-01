@@ -5,6 +5,11 @@
 - Fixed: `4d6 KH3` and `1 d 20` are refused. Before, `KH3` and `d 20` were a comment, and the total was wrong without a word. A comment that starts so needs a `\` before it (SA2, DA12).
 - Fixed: a modifier of the program cannot be called `kh`, `pl` or `eh`, because it would never run (DA13). One that is after `ra`, or after `e` with `h` or `l`, has an error that names it.
 - Fixed: an operation with many selectors, such as `kh3kl2k5`, goes over the dice once for each kind of selector, and not once for each selector (SA4). Every formula gives the same result, and a long one does not keep the program busy.
+- A comment with a piece of a roll in it, as in `1d8 slashing + 2d6`, has a note in `outcome.notes`, because the piece was not rolled.
+- The error of another notation of the program suggests this one when it reads the formula (`otherNotation`).
+- It needs diceglot 2.6.0 or later.
+- For who works on the package: a new setup, the same in the five packages of notations, and a CI that tries the packed file and two versions of the engine.
+- Fixed: when a roll is edited, a new part beside a comparison is added to its result. Before, the `1d4` put beside `1d20 + 4 >= 14` went in the target, and the total was wrong with no error (DA17).
 
 ## 2.3.0
 

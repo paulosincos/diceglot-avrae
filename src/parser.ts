@@ -1,5 +1,5 @@
-import { DiceError, MAX_NUMBER, TextReader, isDigit, isNameStart, message } from 'diceglot';
-import type { Comparison, DiceInput, FormulaNode, Notation, ReadContext, Reading, Span, StepInput, Target } from 'diceglot';
+import { DiceError, MAX_NUMBER, TextReader, isDigit, isNameStart, message, notesOfComment } from 'diceglot';
+import type { Comparison, DiceInput, FormulaNode, Notation, ReadContext, NotedReading, Span, StepInput, Target } from 'diceglot';
 import { FUNCTIONS } from './functions.ts';
 import type { FunctionName } from './functions.ts';
 import { keepOrDrop, rerollExtremes } from './modifiers.ts';
@@ -33,7 +33,7 @@ const MODIFIERS = OPERATORS.flatMap((op) => [op, `${op}h`, `${op}l`]);
 // Safeguard SA1 (docs/safeguards.md): the documentation gives no end to `e` and `rr`, so the limits of the roll are the end.
 const ENDLESS = MAX_NUMBER;
 
-function parse(text: string, context: ReadContext): Reading {
+function parse(text: string, context: ReadContext): NotedReading {
   // Safeguards S5 and S21 (docs/safeguards.md): the length is checked before anything is read.
   if (text.length > context.limits.length) throw new DiceError(message('tooLong', { max: context.limits.length }));
   return new Parser(text, context).run();
@@ -51,7 +51,7 @@ class Parser {
     this.context = context;
   }
 
-  run(): Reading {
+  run(): NotedReading {
     const { r } = this;
     r.skipSpaces();
     if (r.done) throw new DiceError(message('empty'));
@@ -59,8 +59,12 @@ class Parser {
     const tree = this.compare();
     const end = r.position;
     this.comment(end);
+    // A piece of a roll farther on in the comment does not stop the roll, and the person is told.
+    const notes = notesOfComment(r.text, end);
+    // With more beside a comparison, the more would go in its target.
+    const closed = tree.type === 'call' && (Object.values(COMPARISONS) as string[]).includes(tree.name);
     // The whole result is rounded, and only when it can have a fraction: a call hides the parts of the sum from `edit`.
-    return { tree: this.fraction ? this.call('whole', [tree], { start, end }) : tree, end };
+    return { tree: this.fraction ? this.call('whole', [tree], { start, end }) : tree, end, notes, closed };
   }
 
   /** What is after the formula has to be a comment. */
@@ -385,4 +389,5 @@ export const avrae: Notation = {
   functions: FUNCTIONS,
   modifierNames: MODIFIERS,
   suggestsOthers: true,
+  canBeSuggested: true,
 };

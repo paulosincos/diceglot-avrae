@@ -1,7 +1,8 @@
 // The expected totals are worked out by hand, from what the public documentation of d20 says.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { random } from 'diceglot';
+import { createEngine, random, rpgdiceroller } from 'diceglot';
+import { avrae } from '../src/index.ts';
 import { code, engine, faces, total } from './helpers.ts';
 
 type Case = [formula: string, dice: [number, ...number[]][], total: number];
@@ -334,7 +335,8 @@ test('a part that a space took away is not a comment (Safeguard SA2)', () => {
   for (const formula of ['4d8 kh3', '1d20 ro1', '1d20 2d6', '1d20 d6', '1d20 + 2 mi10', '1d20 e>5 now']) assert.equal(code(formula), 'textLooksLikeDice', formula);
   for (const formula of ['1d20 keep going', '1d20 dagger', '1d20 3 goblins', '1d20 \\kh3', '1d20 élan']) assert.equal(code(formula), null, formula);
   // A comparison with one `=` would be a comment, and the total would be the one of the dice.
-  for (const formula of ['4d6 = 14', '4d6 =14', '4d6 = 2d6', '4d6 = d%', '4d6 = (3 + 4)', '4d6 = -1', '4d6 = .5', '4d6 => 14', '4d6=14']) assert.equal(code(formula), 'unexpected', formula);
+  for (const formula of ['4d6 = 14', '4d6 =14', '4d6 = 2d6', '4d6 = d%', '4d6 = (3 + 4)', '4d6 = -1', '4d6 = .5', '4d6=14']) assert.equal(code(formula), 'useInstead', formula);
+  assert.equal(code('4d6 => 14'), 'unexpected');
   for (const formula of ['4d6 \\= 14', '4d6 = damage', '4d6 =)', '4d6 == 14']) assert.equal(code(formula), null, formula);
 });
 
@@ -446,4 +448,28 @@ test('a modifier of the program comes after the operations, and not after ra or 
 test('a comparison is one part in edit, as the page says', () => {
   const parts = engine.edit(engine.roll('1d20 + 4 >= 14', { random: faces([20, 12]) }));
   assert.equal(parts.length, 1);
+});
+
+test('a piece of a roll in the comment gives a note, and the roll goes on', () => {
+  const notes = (formula: string) => engine.roll(formula).notes.map(({ code, vars }) => [code, vars]);
+  assert.deepEqual(notes('1d8 slashing + 2d6'), [['notRolled', { text: '+ 2d6', pos: 14 }]]);
+  for (const formula of ['1d8', '1d8 slashing', '1d8 for 3 goblins', '1d8 \\ slashing + 2d6']) assert.deepEqual(notes(formula), [], formula);
+});
+
+test('the error of another notation suggests this one, when it reads the formula', () => {
+  const other = createEngine({ notation: [rpgdiceroller, avrae] });
+  const suggested = (formula: string) => {
+    const result = other.tryRoll(formula);
+    return result.ok ? null : result.otherNotation;
+  };
+  assert.equal(suggested('4d6mi2k3'), 'avrae');
+  assert.equal(suggested('4d6??'), undefined);
+});
+
+test('a new part beside a comparison is added to it, and does not go in its target', () => {
+  const parts = engine.edit(engine.roll('1d20 + 4 >= 14', { random: faces([20, 12]) }));
+  const outcome = engine.roll([...parts, { text: '1d4' }], { random: faces([4, 3]) });
+  assert.deepEqual([outcome.formula, outcome.total], ['(1d20 + 4 >= 14)+1d4', 4]);
+  assert.deepEqual(outcome.dice.map(({ value }) => value), [12, 3]);
+  assert.equal(engine.roll(parts, { random: faces() }).formula, '1d20 + 4 >= 14');
 });
