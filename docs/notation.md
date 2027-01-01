@@ -14,6 +14,8 @@ The name of the notation in the engine is `avrae`. Avrae rolls its dice with a l
 | An annotation, which shows in the text | `2d6 [cold]` |
 | A comment, at the end | `1d20 stealth` |
 
+The letters are small: `1D20` and `4d6KH3` are refused.
+
 The order is the usual one: signs, then `*`, `/`, `//` and `%`, then `+` and `-`, and the comparisons last.
 
 - **The total has no fraction.** It is rounded toward zero, once, at the end: `7 / 2` is 3, and `7 / 2 * 2` is 7.
@@ -44,6 +46,7 @@ An operation is an operator and a selector, just after the dice or the set, with
 - **Every operator takes every selector,** but `mi` and `ma`, which take only a number, and `rr`, which does not take `h` or `l`: there is always a highest die, so it would never end.
 - **A selector looks at what is still kept,** after the operations before it.
 - **The same operator twice in a row** is one operation with two selectors: `6d6k5k6` keeps the fives and the sixes.
+- **A modifier of the program** ([Extending](https://github.com/paulosincos/diceglot/blob/main/docs/guides/extending.md)) comes after all the operations. It does not go with `ra`, nor with `e` with `h` or `l`. Its name cannot be an operator, alone or with `h` or `l`.
 
 ## Sets
 
@@ -56,7 +59,7 @@ A set compares the total of each expression in it, and takes `k` and `p`. With n
 
 - **`mi` and `ma` with a selector that is not a number,** such as `mih1`, and `rrh1` or `rrl1`.
 - **An operation after a calculation in parentheses,** such as `(1d8 + 2)kh1`: the reference gives the operations only to dice and to sets. For a set of one, write the comma: `(1d8 + 2,)kh1`.
-- **A piece of a roll after a space,** such as `4d8 kh3`: it would be a comment, and the total would be wrong without a word. When it is a comment, write `\` before it: `1d20 \d20 of my brother`.
+- **A piece of a roll after a space,** such as `4d8 kh3`: it would be a comment, and the total would be wrong without a word. When it is a comment, write `\` before it: `1d20 \d20 of my brother`. So are `4d6 KH3` and `1 d 20`.
 - **A comparison with one `=`,** such as `4d8 = 20`, for the same reason. Here it is `==`.
 
 ## What differs
@@ -64,6 +67,7 @@ A set compares the total of each expression in it, and takes `k` and `p`. With n
 - **What the bot reads around the formula** is for the program: the commands, `adv` and `dis`, and the values of a character. This package reads the formula, so in `1d20 adv` the `adv` is a comment. For an advantage, write `2d20kh1`.
 - **`ra`, and `e` with `h` or `l`,** show their new dice after the text of the operation: `2d8ra8 = [8, 3]ra8[5] = 16`.
 - **A total that can have a fraction,** with a `/` or a number such as `2.5`, is one part in [`edit`](https://github.com/paulosincos/diceglot/blob/main/docs/guides/editing-a-roll.md), and not one part for each term.
+- **A comparison is one part in `edit`,** with all that is in it. A part that is added comes after it, so it joins the number on the right: `1d20 + 4 >= 14` with a `10` more is `1d20 + 4 >= 14+10`. Put a bonus in the formula before the comparison.
 - **The breakdown** has the format of diceglot.
 - **An average** is of the engine, and the bot has none. Each die is worth its middle value, so `k>3` and `p1` look at that value, what rolls more dice is left out, and a comparison is refused.
 

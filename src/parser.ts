@@ -25,8 +25,10 @@ const COMPARISONS = { '==': 'eq', '!=': 'ne', '>=': 'ge', '<=': 'le', '>': 'gt',
 
 const COMPARES = ['==', '!=', '>=', '<=', '>', '<'] as const;
 
-/** The names that a modifier of the program cannot have. */
 const OPERATORS = ['k', 'p', 'rr', 'ro', 'ra', 'e', 'mi', 'ma'];
+
+/** The names that a modifier of the program cannot have: the parser reads `kh` before it looks at the modifiers of the program. */
+const MODIFIERS = OPERATORS.flatMap((op) => [op, `${op}h`, `${op}l`]);
 
 // Safeguard SA1 (docs/safeguards.md): the documentation gives no end to `e` and `rr`, so the limits of the roll are the end.
 const ENDLESS = MAX_NUMBER;
@@ -68,7 +70,8 @@ class Parser {
     if (r.done) return;
     if (r.position === end) throw r.peek() === ')' ? new DiceError(message('unmatchedClose')) : r.unexpected();
     // Safeguard SA2 (docs/safeguards.md): a part of a roll that a space took away is not a comment.
-    const lost = /^(?:\d*d(?:\d+|%)|(?:rr|ro|ra|mi|ma|k|p|e)[hl<>]?\d+)\S*/.exec(r.rest());
+    // A capital letter, and a `d` apart from its number, are pieces of a roll too.
+    const lost = /^(?:\d*\s*d\s*(?:\d+|%)|(?:rr|ro|ra|mi|ma|k|p|e)[hl<>]?\d+)\S*/i.exec(r.rest());
     if (lost) throw new DiceError(message('textLooksLikeDice', { text: lost[0], pos: r.position + 1 }));
     // `4d6 = 14` was meant to be a comparison, which is `==` here. The error is the one of `4d6=14`.
     if (/^=[<>]?[-+(\s]*(?:d?\d|d%|\.\d)/.test(r.rest())) throw r.unexpected();
@@ -218,6 +221,7 @@ class Parser {
     }
     if (node.type === 'call' && node.name === 'operations') {
       for (const operation of operations) this.checkOperation(operation);
+      this.noModifier();
       return this.call('operations', [...node.args.map(({ expr }) => expr), this.written(stepsStart)], { start, end: r.position });
     }
     // Safeguard SA3 (docs/safeguards.md): the documentation gives the operations only to dice and to sets.
@@ -254,6 +258,7 @@ class Parser {
       return this.context.build.dice({ ...dice, steps, end: joined ? r.position : dice.end });
     }
     for (const operation of operations.slice(split)) this.checkOperation(operation);
+    this.noModifier();
     const from = operations[split].start;
     return this.call('operations', [this.context.build.dice({ ...dice, steps, end: joined ? from : dice.end }), this.written(from)], { start, end: r.position });
   }
@@ -282,6 +287,11 @@ class Parser {
 
   private word(): string {
     return /^[a-z]*/.exec(this.r.rest())?.[0] ?? '';
+  }
+
+  /** What comes after the function `operations` is not dice, so a modifier of the program cannot work on it. */
+  private noModifier(): void {
+    if (this.context.modifiers.has(this.word())) throw new DiceError(message('repeatedModifier', { name: this.word(), pos: this.r.position + 1 }));
   }
 
   /** The modifiers of the program, which come after the operations. */
@@ -373,6 +383,6 @@ export const avrae: Notation = {
   read: parse,
   rules: { remainderSign: 'divisor', commentMark: /^\s+\\?/ },
   functions: FUNCTIONS,
-  modifierNames: OPERATORS,
+  modifierNames: MODIFIERS,
   suggestsOthers: true,
 };
