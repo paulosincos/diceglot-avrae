@@ -59,7 +59,7 @@ A set compares the total of each expression in it, and takes `k` and `p`. With n
 
 - **`mi` and `ma` with a selector that is not a number,** such as `mih1`, and `rrh1` or `rrl1`.
 - **An operation after a calculation in parentheses,** such as `(1d8 + 2)kh1`: the reference gives the operations only to dice and to sets. For a set of one, write the comma: `(1d8 + 2,)kh1`.
-- **A piece of a roll after a space,** such as `4d8 kh3`: it would be a comment, and the total would be wrong without a word. When it is a comment, write `\` before it: `1d20 \d20 of my brother`. So are `4d6 KH3` and `1 d 20`.
+- **A piece of a roll after a space,** such as `4d8 kh3`: it would be a comment, and the total would be wrong without a word. When it is a comment, write `\` before it: `1d20 \d20 of my brother`. So are `4d6 KH3` and `1 d 20`. Farther on in the comment, as in `1d8 slashing + 2d6`, the formula rolls, and `outcome.notes` says that the piece was not rolled.
 - **A comparison with one `=`,** such as `4d8 = 20`, for the same reason. Here it is `==`.
 
 ## What differs
