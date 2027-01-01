@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: an operation with many selectors, such as `kh3kl2k5`, goes over the dice once for each kind of selector, and not once for each selector (SA4). Every formula gives the same result, and a long one does not keep the program busy.
+
 ## 2.3.0
 
 2026-12-31
