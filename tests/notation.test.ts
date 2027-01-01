@@ -388,3 +388,62 @@ test('no text throws anything but the error of a formula', () => {
   }
   assert.ok(rolled > 1000, `only ${rolled} formulas were rolled`);
 });
+
+/** What the error of a formula carries, or null when it rolls. */
+const error = (formula: string) => {
+  const result = engine.tryRoll(formula);
+  return result.ok ? null : result.error.vars;
+};
+
+test('a comparison of two equal values', () => {
+  assert.deepEqual(['<', '<=', '>', '>=', '==', '!='].map((op) => total(`3 ${op} 3`)), [0, 1, 0, 1, 1, 0]);
+});
+
+test('a sum of whole numbers stays a sum, so edit gives its parts; only a fraction is rounded', () => {
+  const parts = engine.edit(engine.roll('1d20+5', { random: faces([20, 7]) }));
+  assert.deepEqual(parts.map(({ text }) => text), ['1d20', '5']);
+  assert.equal(total('7.5'), 7);
+  assert.equal(total('-7.5'), -7);
+});
+
+test('an error says the condition, and the place, of what is wrong', () => {
+  assert.deepEqual(error('2d6k>x'), { condition: 'k>' });
+  assert.deepEqual(error('2d6zz'), { name: 'zz', pos: 4 });
+  assert.deepEqual(error('4d8 kh3'), { text: 'kh3', pos: 5 });
+});
+
+test('spaces may come before the closing parenthesis', () => {
+  assert.equal(total('( 1d20 )', [[20, 9]]), 9);
+});
+
+test('the largest number and the deepest formula are read, and one more is not', () => {
+  assert.deepEqual([code('2d6k1000000000'), code('2d6k1000000001')], [null, 'tooLarge']);
+  assert.deepEqual([code('(1)', { limits: { depth: 2 } }), code('(1)', { limits: { depth: 1 } })], [null, 'tooDeep']);
+});
+
+test('a piece of a roll with capital letters, or with a d apart from its number, is not a comment (Safeguard SA2)', () => {
+  for (const formula of ['4d6 KH3', '4d6 K3', '4d6 Kh3', '1 d 20', '1d20 D20', '1d20 2 D 6', '1d20 d %', '2d6 [cold] 2d6', '2d6 [cold] RO1']) assert.equal(code(formula), 'textLooksLikeDice', formula);
+  for (const formula of ['1d20 \\KH3', '1d20 D&D', '1d20 Perception', '1d20 King 3', '1d20 2nd try', '1d20 with 2 daggers']) assert.equal(code(formula), null, formula);
+});
+
+const triple = { takes: 'nothing', required: false, groups: false, average: false, apply: (dice: { score(points: (value: number) => number): void }) => dice.score((value) => value * 3) } as const;
+
+test('a modifier of the program cannot have a name that the notation reads first', () => {
+  for (const op of ['k', 'p', 'rr', 'ro', 'ra', 'e', 'mi', 'ma']) {
+    for (const name of [op, `${op}h`, `${op}l`]) assert.throws(() => engine.with({ modifiers: { add: { [name]: triple } } }), /cannot be a modifier name/, name);
+  }
+});
+
+test('a modifier of the program comes after the operations, and not after ra or an e of the highest', () => {
+  const own = { modifiers: { add: { trp: triple } } };
+  assert.equal(code('2d6kh1trp', own), null);
+  assert.equal(code('2d6e6trp', own), null);
+  for (const formula of ['2d6ra6trp', '2d6eh1trp', '(2d6ra6)trp']) assert.equal(code(formula, own), 'repeatedModifier', formula);
+  const wrong = engine.tryRoll('2d6ra6trp', own);
+  assert.deepEqual(!wrong.ok && wrong.error.vars, { name: 'trp', pos: 7 });
+});
+
+test('a comparison is one part in edit, as the page says', () => {
+  const parts = engine.edit(engine.roll('1d20 + 4 >= 14', { random: faces([20, 12]) }));
+  assert.equal(parts.length, 1);
+});
