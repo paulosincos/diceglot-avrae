@@ -42,23 +42,23 @@ export function readOperations(text: string, from: number): Operation[] {
 
 export const isExtreme = ({ kind }: Selector): boolean => kind === 'h' || kind === 'l';
 
-function selectOne<T extends { readonly value: number }>(kept: readonly T[], { kind, number }: Selector): readonly T[] {
-  switch (kind) {
-    case 'h':
-      return [...kept].sort((a, b) => b.value - a.value).slice(0, number);
-    case 'l':
-      return [...kept].sort((a, b) => a.value - b.value).slice(0, number);
-    case '>':
-      return kept.filter(({ value }) => value > number);
-    case '<':
-      return kept.filter(({ value }) => value < number);
-    default:
-      return kept.filter(({ value }) => value === number);
-  }
+/** The `count` dice with the highest or the lowest values. With equal values, the ones rolled first. */
+function extremes<T extends { readonly value: number }>(kept: readonly T[], count: number, sign: 1 | -1): readonly T[] {
+  return count > 0 ? [...kept].sort((a, b) => sign * (a.value - b.value)).slice(0, count) : [];
 }
 
-/** The pieces that at least one of the selectors takes among `kept`, in the same order. With equal values, `h` and `l` take the ones rolled first. */
+/**
+ * The pieces that at least one of the selectors takes among `kept`, in the same order. With equal values, `h` and `l` take the ones rolled first.
+ * Safeguard SA4 (docs/safeguards.md): of each kind only the widest selector matters (`h3` has the dice of `h1`), so the dice are not read again for each one.
+ */
 export function select<T extends { readonly value: number }>(kept: readonly T[], selectors: readonly Selector[]): T[] {
-  const taken = new Set(selectors.flatMap((selector) => selectOne(kept, selector)));
-  return kept.filter((piece) => taken.has(piece));
+  const numbers = (kind: Selector['kind']): number[] => selectors.filter((selector) => selector.kind === kind).map(({ number }) => number);
+  const equal = new Set(numbers('='));
+  const over = Math.min(Infinity, ...numbers('>'));
+  const under = Math.max(-Infinity, ...numbers('<'));
+  const ranked = new Set([...extremes(kept, Math.max(0, ...numbers('h')), -1), ...extremes(kept, Math.max(0, ...numbers('l')), 1)]);
+  return kept.filter((piece) => {
+    const { value } = piece;
+    return equal.has(value) || value > over || value < under || ranked.has(piece);
+  });
 }
